@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onsitego SR Call Flow — HD v4</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #dde3ea; font-family: 'Segoe UI', Arial, sans-serif; }
+  header { background: #1c2e4a; color: #fff; text-align: center; padding: 18px 12px 14px; }
+  header h1 { font-size: 22px; letter-spacing: 0.3px; }
+  header p  { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+  #bar { display: flex; justify-content: center; align-items: center; gap: 8px;
+         background: #243650; padding: 8px 12px; flex-wrap: wrap; }
+  #bar button, #bar a.dl { padding: 6px 18px; border: none; border-radius: 5px; cursor: pointer;
+                font-size: 13px; font-weight: 600; text-decoration: none; display: inline-block; }
+  .bz  { background: #2980b9; color: #fff; }
+  .brz { background: #7f8c8d; color: #fff; }
+  .dl  { background: #27AE60; color: #fff; }
+  #zoom-label { color: #ccc; font-size: 13px; min-width: 60px; text-align: center; }
+  #outer { overflow: auto; margin: 14px; border-radius: 10px;
+           background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.18);
+           cursor: grab; user-select: none; }
+  #outer:active { cursor: grabbing; }
+  #wrap { padding: 30px; transform-origin: 0 0; transition: transform .1s; }
+  .mermaid svg { max-width: none !important; height: auto !important; }
+  .edgeLabel, .edgeLabel p, .edgeLabel span {
+    color: #C0392B !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+  }
+  .edgeLabel text { fill: #C0392B !important; font-weight: bold !important; }
+  footer { text-align: center; padding: 10px; font-size: 12px; color: #5a6472; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Onsitego SR Call Flow — HD v4</h1>
+  <p>Zoom In / Out with buttons or Ctrl + Scroll &nbsp;|&nbsp; Click &amp; drag to pan</p>
+</header>
+
+<div id="bar">
+  <button class="bz"  onclick="zoom(1.2)">Zoom In &nbsp;＋</button>
+  <button class="bz"  onclick="zoom(0.83)">Zoom Out  －</button>
+  <button class="brz" onclick="resetZoom()">Reset</button>
+  <span id="zoom-label">100%</span>
+  <a class="dl" href="SR_Call_Flow_HD_v4.pdf" download>Download PDF ⬇</a>
+</div>
+
+<div id="outer">
+<div id="wrap">
+<div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "flowchart": { "htmlLabels": true, "curve": "linear", "rankSpacing": 70, "nodeSpacing": 50, "padding": 30 },
+  "themeVariables": {
+    "fontSize": "15px",
+    "fontFamily": "Segoe UI, Arial, sans-serif",
+    "primaryColor":       "#2E86C1",
+    "primaryTextColor":   "#ffffff",
+    "primaryBorderColor": "#1a5276",
+    "lineColor":          "#3d3d3d",
+    "secondaryColor":     "#F7DC6F",
+    "tertiaryColor":      "#EBF5FB",
+    "edgeLabelBackground":"transparent",
+    "clusterBkg":         "#f4f6f8",
+    "clusterBorder":      "#aab4be"
+  }
+}}%%
+flowchart LR
+
+  subgraph IE["INITIAL ENGAGEMENT"]
+    direction TB
+    IE1(["START CALL"])
+    IE2["Customer called on<br/>Onsitego support number"]
+    IE3["Prompt user to<br/>select the language"]
+    IE4["Fetch data: Check if customer<br/>has any active SR or the<br/>caller number has any active plan"]
+    IE5["Prompt user to select<br/>1 option from menu<br/>— DTMF flow"]
+    IEs(["SR Status"])
+    IEg(["General Queries"])
+    IEc(["SR Creation"])
+
+    IE1 --> IE2 --> IE3 --> IE4 --> IE5
+    IE5 --> IEs
+    IE5 --> IEg
+    IE5 --> IEc
+  end
+
+  subgraph SP["SR PROFILING &amp; LOGIC"]
+    direction TB
+    SP1{"Customer<br/>Profiling"}
+
+    SP2["Prompt caller: 'You already have<br/>an active SR. Do you want to<br/>know the status or create<br/>another SR?'"]
+    SP3(["User Status Thread<br/>will be triggered"])
+    SP4(["SR creation flow<br/>will be triggered"])
+
+    SP5(["SR Creation flow<br/>will be triggered"])
+
+    SP6["Prompt user to enter another<br/>number OR check 'My Plan'<br/>section on app to check<br/>expired or lapsed plans"]
+    SP7{"Has any<br/>active plan?"}
+    SP8(["SR creation flow<br/>will be triggered"])
+    SP9_dec{"Plan lapsed or<br/>cancelled in<br/>last 45 days?"}
+    SP9_agent(["Connect to CC Agent<br/>(Working hours only)"])
+    SP9_app["Please check your plan details<br/>on the Onsitego App.<br/>Send invoice to help@onsitego.com<br/>for further assistance."]
+    SP9_2nd{"2nd call from<br/>this number?"}
+    SP9_wh{"Working<br/>hours?"}
+
+    SP1 -->|"Caller has active SR"| SP2
+    SP2 -->|"Know status"| SP3
+    SP2 -->|"Create another SR"| SP4
+    SP1 -->|"No active SR,<br/>has active plan"| SP5
+    SP1 -->|"Number not<br/>registered"| SP6
+    SP6 --> SP7
+    SP7 -->|"Enters another<br/>valid number"| SP8
+    SP7 -->|"No plan found"| SP9_dec
+    SP9_dec -->|"Yes — within 45 days"| SP9_agent
+    SP9_dec -->|"No — older than<br/>45 days"| SP9_2nd
+    SP9_2nd -->|"1st call"| SP9_app
+    SP9_2nd -->|"2nd call"| SP9_wh
+    SP9_wh -->|"Working hours"| SP9_agent
+    SP9_wh -->|"Non-working hours"| SP9_app
+  end
+
+  subgraph CF["ON CALL SR CREATION FLOW"]
+    direction TB
+    CF0(["SR Creation Flow"])
+
+    CF1["Press 1 — Create SR via Onsitego<br/>App in under 2 minutes"]
+    CF2(["App link triggered on caller number<br/>and registered mobile number"])
+
+    CF3["Press 2 — Continue on call"]
+    CF4{"Caller number different<br/>from registered<br/>mobile number?"}
+    CF5(["Exit IVR<br/>Thank you for calling Onsitego"])
+
+    CF6["Play msg: 'To safeguard unauthorised customer<br/>accounts and prevent unauthorised service<br/>requests, SR creation is for verified callers<br/>only. You will receive OTP after SR creation<br/>to confirm the service.<br/>Press 1 to continue. Press 2 to go back<br/>to main menu.'"]
+    CF6_back(["Back to Main Menu"])
+
+    CF_ab["A/B TEST — Phase A or Phase B<br/>Only one option active at a time"]
+    CF_wait["Phase A: Inform customer of<br/>estimated wait time: 6–7 minutes"]
+    CF_direct(["Phase B: Connect directly<br/>with the Bot — no wait time"])
+
+    CF12["After 3 min with no response,<br/>connect user with the bot"]
+
+    CF0 --> CF1
+    CF0 --> CF3
+    CF1 --> CF2
+    CF2 --> CF5
+    CF3 --> CF4
+    CF4 -->|"No — same number"| CF_ab
+    CF4 -->|"Yes — different number"| CF6
+    CF6 -->|"Press 2 — Back<br/>to main menu"| CF6_back
+    CF6 -->|"Press 1 — Continue"| CF_ab
+    CF_ab --> CF_wait
+    CF_ab --> CF_direct
+    CF_wait -->|"Queue wait ends —<br/>connect to bot"| CF12
+  end
+
+  subgraph AB["AGENTIC BOT INTERACTION"]
+    direction TB
+    AB0(["Agentic Bot Interaction"])
+    AB2["Bot asks: 'For which appliance<br/>category would you like<br/>to create the SR?'"]
+    AB3{"Bot found<br/>the plan?"}
+
+    AB4["Plan not found or expired<br/>within last 45 days —<br/>Connecting to support team"]
+    AB4_dec{"Working<br/>hours?"}
+    AB4a(["Live Agent<br/>Transfer"])
+    AB4b(["Callback scheduled<br/>for next working hours"])
+
+    AB3_type{"Plan type?"}
+    AB3_prem_wh{"Working<br/>hours?"}
+    AB3_prem_live(["Connect with<br/>Live Agent"])
+    AB3_prem_cb["Inform customer:<br/>'You will receive a<br/>callback soon'"]
+
+    AB5["Bot confirms the plan<br/>and proceeds to create SR"]
+    AB6["1. What problem are you<br/>facing with the device?"]
+
+    AB10["2. Address Selection"]
+    AB11["Bot shows existing address with<br/>pincode. Press 1 to change address,<br/>Press 2 to confirm existing address."]
+    AB12{"Customer<br/>choice?"}
+    AB13["Ask pincode and collect<br/>correct address details"]
+    AB14["Ask customer to confirm<br/>updated address on<br/>WhatsApp, App, or Web"]
+    AB15["Inform: SR will be registered<br/>only after address is<br/>updated and confirmed"]
+    AB16["Create SR with status:<br/>'Address confirmation pending'"]
+    AB17["Send regular reminders on<br/>WhatsApp and IVR to<br/>confirm the address"]
+
+    AB_copay{"3. Copayment<br/>required?"}
+    AB9["Ask customer to pay.<br/>SR created — payment required<br/>to avail the service."]
+    AB18(["SR Creation Confirmed"])
+
+    AB0 --> AB2 --> AB3
+    AB3 -->|"Plan not found<br/>or expired within<br/>45 days"| AB4
+    AB4 --> AB4_dec
+    AB4_dec -->|"Yes — working hours"| AB4a
+    AB4_dec -->|"No — after hours"| AB4b
+    AB3 -->|"Plan found"| AB3_type
+    AB3_type -->|"Pro Plan or<br/>Homecare Basic"| AB3_prem_wh
+    AB3_prem_wh -->|"Working hours"| AB3_prem_live
+    AB3_prem_wh -->|"Non-working hours"| AB3_prem_cb
+    AB3_type -->|"Other plans"| AB5
+    AB5 --> AB6
+    AB6 --> AB10 --> AB11 --> AB12
+    AB12 -->|"Press 1<br/>(Change address)"| AB13
+    AB13 --> AB14 --> AB15 --> AB_copay
+    AB12 -->|"Press 2<br/>(Confirm existing)"| AB16
+    AB16 --> AB17 --> AB_copay
+    AB_copay -->|"Yes — copay needed"| AB9
+    AB9 --> AB18
+    AB_copay -->|"No copay"| AB18
+  end
+
+  IEc -->|"SR Creation selected"| SP1
+  SP4 --> CF0
+  SP5 --> CF0
+  SP8 --> CF0
+  CF12 -->|"Connect to bot"| AB0
+  CF_direct -->|"Direct to bot"| AB0
+
+classDef oval    fill:#27AE60,stroke:#1e8449,color:#fff,rx:30
+classDef proc    fill:#2471A3,stroke:#1a5276,color:#fff
+classDef loopbox fill:#F0F3F4,stroke:#7F8C8D,color:#444,stroke-dasharray:6 4
+classDef dec     fill:#F4D03F,stroke:#9A7D0A,color:#1a1a1a
+classDef warn    fill:#E67E22,stroke:#b9770e,color:#fff
+classDef danger  fill:#C0392B,stroke:#922b21,color:#fff
+classDef purple  fill:#7D3C98,stroke:#6c3483,color:#fff
+classDef teal    fill:#148F77,stroke:#0e6655,color:#fff
+classDef grey    fill:#626567,stroke:#424949,color:#fff
+classDef abtest  fill:#4A235A,stroke:#2E1342,color:#fff,stroke-dasharray:5 3
+
+class IE1,IEs,IEg,IEc oval
+class IE2,IE3,IE4,IE5 proc
+class SP1,SP7,CF4,AB3,AB12,AB4_dec,AB_copay,SP9_dec,SP9_2nd,SP9_wh,AB3_type,AB3_prem_wh dec
+class SP2,SP6,SP9_app proc
+class SP3,SP5,SP4,SP8 warn
+class SP9_agent,AB4b danger
+class CF0,AB0 purple
+class CF1,CF3,CF6,CF12,CF_wait,AB2,AB4,AB5,AB6,AB10,AB11,AB13,AB14,AB16,AB3_prem_cb proc
+class CF2,CF5,CF6_back,CF_direct,AB18,AB4a,SP9_agent,AB3_prem_live teal
+class CF_ab abtest
+class AB9 warn
+class AB15,AB17 grey
+</div>
+</div>
+</div>
+
+<footer>Onsitego SR Automation Project — hosted via GitHub Pages</footer>
+
+<script>
+mermaid.initialize({ startOnLoad: true, securityLevel: 'loose',
+  flowchart: { htmlLabels: true, useMaxWidth: false } });
+
+let sc = 1;
+const wrap = document.getElementById('wrap');
+const outer = document.getElementById('outer');
+const lbl   = document.getElementById('zoom-label');
+
+function zoom(f) {
+  sc = Math.min(Math.max(sc * f, 0.2), 6);
+  wrap.style.transform = `scale(${sc})`;
+  lbl.textContent = Math.round(sc * 100) + '%';
+  const svg = document.querySelector('.mermaid svg');
+  if (svg) {
+    const r = svg.getBoundingClientRect();
+    outer.style.minWidth  = (r.width  * sc + 60) + 'px';
+    outer.style.minHeight = (r.height * sc + 60) + 'px';
+  }
+}
+function resetZoom() {
+  sc = 1; wrap.style.transform = 'scale(1)'; lbl.textContent = '100%';
+  outer.style.minWidth = ''; outer.style.minHeight = '';
+}
+
+outer.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 0.91); }
+}, { passive: false });
+
+let drag = false, sx = 0, sy = 0, sl = 0, st = 0;
+outer.addEventListener('mousedown', e => {
+  drag = true; sx = e.clientX; sy = e.clientY;
+  sl = outer.scrollLeft; st = outer.scrollTop;
+});
+window.addEventListener('mouseup', () => { drag = false; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  outer.scrollLeft = sl - (e.clientX - sx);
+  outer.scrollTop  = st - (e.clientY - sy);
+});
+</script>
+</body>
+</html>
